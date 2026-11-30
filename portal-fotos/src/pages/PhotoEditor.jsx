@@ -42,6 +42,17 @@ async function loadPhotoProgress(campaignId) {
   return photoProgressFromRows(rows)
 }
 
+async function fetchAllRows(buildQuery) {
+  const pageSize = 1000
+  const rows = []
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await buildQuery().range(from, from + pageSize - 1)
+    if (error) throw error
+    rows.push(...(data || []))
+    if (!data || data.length < pageSize) return rows
+  }
+}
+
 function csvCell(value) {
   const text = String(value ?? '')
   const safeText = /^[=+@\-\t\r]/.test(text) ? `'${text}` : text
@@ -177,19 +188,23 @@ export default function PhotoEditor() {
     if (!campaign) return
     setReporting(true); setError(''); setNotice('')
     try {
-      const [selectionResult, photoResult] = await Promise.all([
-        supabase.from('photo_selections').select('student_id,product,layout,slot,photo_id').eq('campaign_id', campaign.id),
-        supabase.from('student_photos').select('id,student_id,category,ordinal,original_path').eq('campaign_id', campaign.id),
+      const [selectionRows, photoRows] = await Promise.all([
+        fetchAllRows(() => supabase.from('photo_selections')
+          .select('id,student_id,product,layout,slot,photo_id')
+          .eq('campaign_id', campaign.id)
+          .order('id', { ascending: true })),
+        fetchAllRows(() => supabase.from('student_photos')
+          .select('id,student_id,category,ordinal,original_path')
+          .eq('campaign_id', campaign.id)
+          .order('id', { ascending: true })),
       ])
-      if (selectionResult.error) throw selectionResult.error
-      if (photoResult.error) throw photoResult.error
-      if (!selectionResult.data?.length) {
+      if (!selectionRows.length) {
         setNotice('Aún no hay selecciones guardadas para exportar.')
         return
       }
       const studentById = new Map(students.map((item) => [item.id, item]))
-      const photoById = new Map((photoResult.data || []).map((item) => [item.id, item]))
-      const rows = selectionResult.data.map((selection) => {
+      const photoById = new Map(photoRows.map((item) => [item.id, item]))
+      const rows = selectionRows.map((selection) => {
         const person = studentById.get(selection.student_id)
         const photo = photoById.get(selection.photo_id)
         if (!person || !photo) return null
