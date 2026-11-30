@@ -25,6 +25,23 @@ function photoProgressFromRows(rows = []) {
   return result
 }
 
+async function loadPhotoProgress(campaignId) {
+  const pageSize = 1000
+  const rows = []
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase.from('student_photos')
+      .select('student_id,ordinal')
+      .eq('campaign_id', campaignId)
+      .order('student_id', { ascending: true })
+      .order('ordinal', { ascending: true })
+      .range(from, from + pageSize - 1)
+    if (error) throw error
+    rows.push(...(data || []))
+    if (!data || data.length < pageSize) break
+  }
+  return photoProgressFromRows(rows)
+}
+
 function csvCell(value) {
   const text = String(value ?? '')
   const safeText = /^[=+@\-\t\r]/.test(text) ? `'${text}` : text
@@ -80,11 +97,11 @@ export default function PhotoEditor() {
       setClosesAt(toLocalDateTime(campaignResult.data?.[0]?.closes_at || '2026-11-17T23:00:00.000Z'))
       setStudents(studentResult.data || [])
       if (campaignResult.data?.[0]) {
-        const { data: photoRows, error: photoRowsError } = await supabase.from('student_photos')
-          .select('student_id,ordinal')
-          .eq('campaign_id', campaignResult.data[0].id)
-        if (photoRowsError) setError(photoRowsError.message)
-        setPhotoProgress(photoProgressFromRows(photoRows || []))
+        try {
+          setPhotoProgress(await loadPhotoProgress(campaignResult.data[0].id))
+        } catch (photoRowsError) {
+          setError(photoRowsError.message)
+        }
       }
       setLoading(false)
     }
@@ -100,6 +117,7 @@ export default function PhotoEditor() {
         .select('id,student_id,category,ordinal,original_path,preview_path,width_px,height_px')
         .eq('student_id', student.id).eq('campaign_id', campaign.id).order('ordinal')
       if (queryError) { if (active) setError(queryError.message); return }
+      if (active) setPhotoProgress((current) => ({ ...current, [student.id]: data?.length || 0 }))
       if (!data?.length) return
       const { data: signed, error: signedError } = await supabase.storage.from('student-previews').createSignedUrls(data.map((item) => item.preview_path), 1800)
       if (active) {
