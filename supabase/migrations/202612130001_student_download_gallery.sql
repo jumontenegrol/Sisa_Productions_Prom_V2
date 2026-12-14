@@ -4,7 +4,7 @@
 create table if not exists public.student_download_photos (
   id uuid primary key default gen_random_uuid(),
   student_id integer not null references public.estudiantes(id) on delete cascade,
-  ordinal smallint not null check (ordinal between 1 and 50),
+  ordinal smallint not null check (ordinal between 1 and 20),
   original_path text not null unique,
   preview_path text not null unique,
   width_px integer,
@@ -12,6 +12,11 @@ create table if not exists public.student_download_photos (
   created_at timestamptz not null default now(),
   unique (student_id, ordinal)
 );
+
+alter table public.student_download_photos
+  drop constraint if exists student_download_photos_ordinal_check;
+alter table public.student_download_photos
+  add constraint student_download_photos_ordinal_check check (ordinal between 1 and 20);
 
 create index if not exists student_download_photos_student_idx
   on public.student_download_photos(student_id, ordinal);
