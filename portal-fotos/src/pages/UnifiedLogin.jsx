@@ -45,7 +45,7 @@ export default function UnifiedLogin() {
     const { error: sessionError } = await supabase.auth.signInWithPassword({ email: data.email, password: phone })
     setBusy(false)
     if (sessionError) { setError('No se pudo abrir la sesión. Intenta nuevamente.'); return }
-    navigate('/seleccion')
+    navigate('/estudiante')
   }
 
   return <main className="editor-login-page unified-login-page"><form className="editor-login-card unified-login-card" onSubmit={submit}>

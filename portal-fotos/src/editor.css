@@ -102,6 +102,9 @@
 .editor-heading-brand { display: flex; align-items: center; gap: 24px; min-width: 0; }
 .editor-heading-brand > div { display: grid; gap: 7px; }
 .editor-heading-brand .overline { margin: 0; }
+.editor-mode-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 94px; }
+.editor-mode-nav a { display: inline-flex; align-items: center; min-height: 38px; padding: 8px 12px; border: 1px solid #414248; color: #c9c4b8; text-decoration: none; font-size: 12px; }
+.editor-mode-nav a:hover, .editor-mode-nav a.active { border-color: var(--gold); color: var(--gold); background: #29251c; }
 .top-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .outline-button {
   display: inline-flex;
@@ -178,6 +181,8 @@
 .roster-item .roster-photo-status.complete { color: #b9d5a8; }
 .roster-item:hover,
 .roster-item.selected { background: #29251c; }
+@media(max-width:850px){.editor-mode-nav{margin-left:0}.editor-topbar{align-items:flex-start}.editor-heading-brand{gap:14px}}
+@media(max-width:600px){.editor-topbar{flex-direction:column}.top-actions{width:100%;flex-wrap:wrap}.editor-mode-nav a{flex:1;justify-content:center}.editor-mode-nav{width:100%}}
 .roster-item.selected b { color: var(--gold); }
 .editor-workspace { min-height: 460px; }
 .editor-empty {
